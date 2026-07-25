@@ -9,7 +9,6 @@ class AnalysisService:
     def analyze_resume(db:Session,resume:Resume):
         result = GroqService.analyze_resume(resume.extracted_text)
         print("result",result)
-        print("resume" , resume)
         analysis = ResumeAnalysis(
             resume_id = resume.id,
             name = result.get("name"),
