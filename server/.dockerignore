@@ -1,0 +1,10 @@
+.venv
+venv
+.env
+.env.*
+.idea
+__pycache__
+**/__pycache__
+*.pyc
+uploads
+test_main.http

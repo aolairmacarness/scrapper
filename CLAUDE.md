@@ -17,14 +17,14 @@ There is no test suite in either app. `server/test_main.http` is a stale PyCharm
 
 ```bash
 uv venv --python 3.12 .venv && source .venv/bin/activate   # use Python 3.12/3.13; pinned wheels lack 3.15 support
-uv pip install -r requirements.txt "psycopg[binary]"
+uv pip install -r requirements.txt
 playwright install chromium          # required by the job scraper
 uvicorn main:app --reload            # http://localhost:8000, docs at /docs
 alembic upgrade head                 # apply migrations
 alembic revision --autogenerate -m "msg"
 ```
 
-Why the extra package: `sqlalchemy` is unpinned, and 2.1+ maps `postgresql://` to the psycopg 3 driver (only `psycopg2-binary` is in requirements).
+`psycopg[binary]` is required: `sqlalchemy` is unpinned, and 2.1+ maps `postgresql://` to the psycopg 3 driver.
 
 Required `server/.env` (read by `app/core/config.py` via pydantic-settings; app fails to import without `DATABASE_URL` and `GROQ_API_KEY`):
 
@@ -36,7 +36,7 @@ GROQ_API_KEY=gsk_...        # or an xai-... key; see "LLM integration"
 
 Settings are cached at import time, and `--reload` only watches `.py` files, so restart uvicorn after editing `.env`.
 
-Alembic does **not** read `.env`: its DB URL is hardcoded in `alembic.ini` (`sqlalchemy.url`, user `postgres` / password `12345678`). `alembic/env.py` still imports `app.database.db`, so `.env` must also exist for migrations to run. New models must be imported in `app/models/__init__.py` for autogenerate to see them.
+Alembic uses the app's `DATABASE_URL` (`alembic/env.py` overrides the stale `sqlalchemy.url` in `alembic.ini`). New models must be imported in `app/models/__init__.py` for autogenerate to see them.
 
 ### Client (run from `client/`)
 
@@ -47,7 +47,11 @@ npm run build
 npm run lint     # eslint
 ```
 
-The API base URL is hardcoded to `http://localhost:8000` in `client/src/services/api.js`, and the server's CORS only allows `http://localhost:5173` (`server/main.py`). Change both together if ports change.
+The client's API base URL comes from `VITE_API_URL` at build time (default `http://localhost:8000`, `client/src/services/api.js`). The server's CORS allowlist comes from `CORS_ORIGINS`, comma-separated (default `http://localhost:5173`). Keep the two in step.
+
+### Deployment (Render)
+
+`render.yaml` is a Render Blueprint: Postgres, the backend as a **Docker** service (`server/Dockerfile`, based on `mcr.microsoft.com/playwright/python`, since Playwright needs Chromium's system libraries), and the client as a static site. The image tag must match the `playwright==` pin in `requirements.txt`. The container runs `alembic upgrade head` on start. Test locally with `docker build -t scrapper-api server/`.
 
 ## Architecture
 

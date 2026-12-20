@@ -29,6 +29,12 @@ class Settings(BaseSettings):
     # Optional overrides; when unset, REASONING_DEFAULTS decides.
     LLM_REASONING_EFFORT: str | None = None
     LLM_MAX_COMPLETION_TOKENS: int | None = None
+    # Comma-separated browser origins allowed by CORS (the deployed frontend URL).
+    CORS_ORIGINS: str = "http://localhost:5173"
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.CORS_ORIGINS.split(",") if o.strip()]
 
     def model_post_init(self, __context) -> None:
         defaults = next(
