@@ -5,7 +5,7 @@ psycopg2-binary
 python-multipart
 python-dotenv
 pydantic-settings
-groq==1.5.0
+httpx
 pymupdf==1.28.0
 alembic
 playwright==1.61.0

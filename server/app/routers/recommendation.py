@@ -7,5 +7,7 @@ from app.services.recommendation_service import RecommendationService
 router = APIRouter()
 
 @router.post("/{resume_id}",response_model=list[RecommendationResponse])
-async def recommend_jobs(resume_id: int, db: Session = Depends(get_db)):
+# Plain `def` (not async): the service makes blocking LLM calls, so FastAPI must
+# run it in the threadpool rather than on the event loop.
+def recommend_jobs(resume_id: int, db: Session = Depends(get_db)):
     return RecommendationService.generate(db,resume_id)
